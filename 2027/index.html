@@ -37,7 +37,7 @@ button{font:inherit;font-size:14px;padding:3px 18px;margin:23px auto 0;backgroun
         const ctrl=window.AbortController?new AbortController():null;
         const timeout=ctrl?setTimeout(()=>ctrl.abort(),40000):null;
         try{
-          const r=await fetch(file,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:attempt?'reload':'default',...(ctrl?{signal:ctrl.signal}:{})});
+          const r=await fetch(file+(id==='entry'?'?v=2':''),{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:attempt?'reload':'default',...(ctrl?{signal:ctrl.signal}:{})});
           if(!r.ok)throw Error('file');
           let src;
           if(onProgress&&r.body&&r.body.getReader){
