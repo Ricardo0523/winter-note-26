@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#080719">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';base-uri 'none';object-src 'none';form-action 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'self';media-src blob:;img-src blob: data:">
+<title>岁序 · 2027</title>
+<style>
+*{box-sizing:border-box}body{display:grid;place-items:center;margin:0;height:100vh;height:100dvh;background:radial-gradient(ellipse at 50% 39%,#1e1c40,#080719 70%);color:#ffe3c6;text-align:center}
+section{max-width:24rem;padding:26px 20px;font:17px/1.9 "Noto Serif SC",STSong,serif;letter-spacing:.1em}
+i{display:block;font:37px Georgia;color:#ffeece;animation:drift 2.4s ease-in-out infinite alternate;text-shadow:0 0 10px #ffe4b4}
+p{margin:22px 0 10px}small{font:13px/1.75 system-ui;color:#d3c8d4;letter-spacing:.03em}
+@keyframes drift{from{opacity:.4;transform:scale(.82)}to{opacity:.98;transform:scale(1.1)}}
+button{font:inherit;font-size:14px;padding:3px 18px;margin:23px auto 0;background:none;border:1px solid #ffe2cc69;border-radius:40px;color:#ffe2cc;cursor:pointer}
+</style></head><body>
+<section><i>✦</i><p id="msg">正在打开…</p><small id="note"></small><div><button hidden onclick="location.reload()">再试一次</button></div><noscript>请使用手机浏览器打开完整链接。</noscript></section>
+<script>
+(async()=>{
+ const fail=(msg,note,retry=false)=>{
+   document.getElementById('msg').textContent=msg;
+   document.getElementById('note').textContent=note;document.querySelector('button').hidden=!retry;
+ };
+ const entryTime=Date.now();
+ const fragment=location.hash.slice(1).match(/^[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/);
+ if(!fragment){fail('请扫描原来的二维码','如果你收到的是链接，请复制完整地址，在手机浏览器中打开。');return}
+ if(!window.crypto||!crypto.subtle||!window.TextDecoder||!window.fetch){
+   fail('请用手机自带浏览器打开','复制收到的完整链接，粘贴到浏览器地址栏。');return
+ }
+ try{
+   const bytes=Uint8Array.from(atob(fragment[0].replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+   const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
+   async function load(id,onProgress){
+      const file=id+'.bin';
+      for(let attempt=0;attempt<3;attempt++){
+        const ctrl=window.AbortController?new AbortController():null;
+        const timeout=ctrl?setTimeout(()=>ctrl.abort(),40000):null;
+        try{
+          const r=await fetch(file,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:attempt?'reload':'default',...(ctrl?{signal:ctrl.signal}:{})});
+          if(!r.ok)throw Error('file');
+          let src;
+          if(onProgress&&r.body&&r.body.getReader){
+             const reader=r.body.getReader(),chunks=[];let count=0;
+             while(true){
+               const {value,done}=await reader.read();if(done)break;
+               chunks.push(value);count+=value.length;onProgress(count)
+             }
+             src=new Uint8Array(count);let i=0;
+             for(const c of chunks){src.set(c,i);i+=c.length}
+          }else src=new Uint8Array(await r.arrayBuffer());
+          return await crypto.subtle.decrypt({name:'AES-GCM',iv:src.slice(0,12),additionalData:new TextEncoder().encode(file)},key,src.subarray(12));
+        }catch(err){
+          if(err.name==='OperationError'||attempt===2)throw err;
+          await new Promise(ok=>setTimeout(ok,500+attempt*1100))
+        }finally{clearTimeout(timeout)}
+      }
+   }
+   const html=new TextDecoder().decode(await load('gift'));
+   window.ticketTime=entryTime;window.loadPart=load;
+   document.open();document.write(html);document.close();
+ }catch(err){
+    if(err.name==='OperationError')fail('请重新扫描原来的二维码','链接可能不完整，请使用原图或原链接。');
+    else fail('没能打开','请检查网络，或复制完整链接到手机自带浏览器。',true);
+ }
+})();
+</script></body></html>
